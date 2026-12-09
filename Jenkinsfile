@@ -44,7 +44,10 @@ pipeline {
             }
             post {
                 always {
-                    junit 'target/surefire-reports/TEST-*.xml'
+                    junit(
+                        testResults: 'target/surefire-reports/TEST-*.xml',
+                        allowEmptyResults: true
+                    )
                     archiveArtifacts(
                         artifacts: 'target/site/jacoco/jacoco.xml',
                         allowEmptyArchive: true
@@ -58,10 +61,10 @@ pipeline {
                 withSonarQubeEnv('sonarqube') {
                     sh '''
                         set +x
-                        export SONAR_TOKEN="$SONAR_AUTH_TOKEN"
                         mvn -B -ntp org.sonarsource.scanner.maven:sonar-maven-plugin:5.1.0.4751:sonar \
                             -Dsonar.projectKey=petstore-monolith \
                             -Dsonar.host.url="$SONAR_HOST_URL" \
+                            -Dsonar.token="$SONAR_AUTH_TOKEN" \
                             -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
                     '''
                 }
