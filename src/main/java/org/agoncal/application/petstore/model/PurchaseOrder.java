@@ -251,21 +251,24 @@ public class PurchaseOrder implements Serializable
    // = Methods hash, equals, toString =
    // ======================================
 
+   @Override
+   public boolean equals(Object o)
+   {
+      if (this == o) return true;
+      if (o == null || getClass() != o.getClass()) return false;
 
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        PurchaseOrder that = (PurchaseOrder) o;
-        return orderDate.equals(that.orderDate) && customer.equals(that.customer);
-    }
+      PurchaseOrder that = (PurchaseOrder) o;
+      return orderDate.equals(that.orderDate)
+            && getCustomer().equals(that.getCustomer());
+   }
 
-    @Override
-    public int hashCode() {
-        return Objects.hash(orderDate, customer);
-    }
+   @Override
+   public int hashCode()
+   {
+      return Objects.hash(orderDate, getCustomer());
+   }
 
-    @Override
+   @Override
    public String toString()
    {
       return "PurchaseOrder{" +

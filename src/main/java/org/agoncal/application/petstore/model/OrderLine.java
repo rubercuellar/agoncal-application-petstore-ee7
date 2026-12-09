@@ -18,6 +18,7 @@ public class OrderLine implements Serializable
    @GeneratedValue(strategy = GenerationType.AUTO)
    @Column(name = "id", updatable = false, nullable = false)
    private Long id;
+
    @Version
    @Column(name = "version")
    private int version;
@@ -101,20 +102,24 @@ public class OrderLine implements Serializable
    // = Methods hash, equals, toString =
    // ======================================
 
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        OrderLine orderLine = (OrderLine) o;
-        return quantity.equals(orderLine.quantity) && item.equals(orderLine.item);
-    }
+   @Override
+   public boolean equals(Object o)
+   {
+      if (this == o) return true;
+      if (o == null || getClass() != o.getClass()) return false;
 
-    @Override
-    public int hashCode() {
-        return Objects.hash(quantity, item);
-    }
+      OrderLine orderLine = (OrderLine) o;
+      return quantity.equals(orderLine.quantity)
+            && getItem().equals(orderLine.getItem());
+   }
 
-    @Override
+   @Override
+   public int hashCode()
+   {
+      return Objects.hash(quantity, getItem());
+   }
+
+   @Override
    public String toString()
    {
       return "OrderLine{" +
