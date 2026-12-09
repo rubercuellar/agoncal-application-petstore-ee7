@@ -55,7 +55,7 @@ pipeline {
 
         stage('Sonar') {
             steps {
-                withSonarQubeEnv('SonarQube') {
+                withSonarQubeEnv('sonarqube') {
                     sh '''
                         set +x
                         export SONAR_TOKEN="$SONAR_AUTH_TOKEN"
