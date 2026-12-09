@@ -20,7 +20,7 @@ pipeline {
         booleanParam(
             name: 'PUBLISH',
             defaultValue: false,
-            description: 'Upload the WAR after a successful Quality Gate'
+            description: 'Upload the WAR to Artifactory after the Quality Gate passes'
         )
         string(
             name: 'ARTIFACTORY_REPO',
@@ -32,13 +32,12 @@ pipeline {
     stages {
         stage('Build') {
             steps {
-                deleteDir()
                 checkout scm
                 sh 'mvn -B -ntp clean compile'
             }
         }
 
-        stage('Testing (JUnit + JaCoCo)') {
+        stage('Testing (JUnit + Jacoco)') {
             steps {
                 sh 'mvn -B -ntp test jacoco:report'
                 sh 'test -s target/site/jacoco/jacoco.xml'
@@ -66,56 +65,47 @@ pipeline {
                             -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
                     '''
                 }
-            }
-        }
 
-        stage('Quality Gate') {
-            steps {
                 timeout(time: 10, unit: 'MINUTES') {
                     waitForQualityGate abortPipeline: true
                 }
             }
         }
 
-        stage('Package WAR') {
+        stage('Generate and Deploy Artifactory') {
             steps {
                 sh 'mvn -B -ntp -DskipTests package'
                 archiveArtifacts(
                     artifacts: 'target/applicationPetstore.war',
                     fingerprint: true
                 )
-            }
-        }
 
-        stage('Publish to Artifactory') {
-            when {
-                expression { params.PUBLISH }
-            }
-            steps {
                 script {
-                    def repository = params.ARTIFACTORY_REPO.trim()
-                    if (!(repository ==~ /[A-Za-z0-9_.-]+/)) {
-                        error('Set ARTIFACTORY_REPO to a valid repository key.')
+                    if (params.PUBLISH) {
+                        def repository = params.ARTIFACTORY_REPO.trim()
+                        if (!(repository ==~ /[A-Za-z0-9_.-]+/)) {
+                            error('Set ARTIFACTORY_REPO to a valid repository key.')
+                        }
+
+                        def pom = readMavenPom file: 'pom.xml'
+                        def groupPath = pom.groupId.replace('.', '/')
+                        def artifactPath = "${groupPath}/${pom.artifactId}/${pom.version}"
+                        def warName = "${pom.artifactId}-${pom.version}.war"
+
+                        def uploadSpec = groovy.json.JsonOutput.toJson([
+                            files: [[
+                                pattern: 'target/applicationPetstore.war',
+                                target: "${repository}/${artifactPath}/${warName}",
+                                flat: 'true'
+                            ]]
+                        ])
+
+                        rtUpload(
+                            serverId: 'artifactory',
+                            spec: uploadSpec,
+                            failNoOp: true
+                        )
                     }
-
-                    def pom = readMavenPom file: 'pom.xml'
-                    def groupPath = pom.groupId.replace('.', '/')
-                    def artifactPath = "${groupPath}/${pom.artifactId}/${pom.version}"
-                    def warName = "${pom.artifactId}-${pom.version}.war"
-
-                    def uploadSpec = groovy.json.JsonOutput.toJson([
-                        files: [[
-                            pattern: 'target/applicationPetstore.war',
-                            target: "${repository}/${artifactPath}/${warName}",
-                            flat: 'true'
-                        ]]
-                    ])
-
-                    rtUpload(
-                        serverId: 'artifactory',
-                        spec: uploadSpec,
-                        failNoOp: true
-                    )
                 }
             }
         }
